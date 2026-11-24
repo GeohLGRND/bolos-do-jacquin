@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import iconeUser from '../../assets/icones/user.svg'
-import iconeStar from '../../assets/icones/star.svg'
+// import iconeUser from '../../assets/icones/user.svg'
+// import iconeStar from '../../assets/icones/star.svg'
 import './Card.css'
 
 type CardProps = {
@@ -32,12 +32,12 @@ function Card({ id, imgProduto, nome, descricao, valor, quantidadeAvaliacoes, no
             </p>
             <p className="card_rodape">
                 <data value={valor}>{valor}/ kg</data>
-                <span className="card_av">
+                {/* <span className="card_av">
                     <img src={iconeUser} alt="icone de usuarios" />
                     <data value={quantidadeAvaliacoes}>{quantidadeAvaliacoes}</data>
                     <img src={iconeStar} alt="icone de estrela" />
                     <data value={nota}>{nota}</data>
-                </span>
+                </span> */}
             </p>
         </article>
     )
