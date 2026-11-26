@@ -15,9 +15,9 @@ const ProdutoService = {
         formulario.append('nome', dados.nome)
         formulario.append('descricaoCurta',dados.descricaoCurta);
         formulario.append('descricaoLonga',dados.descricaoLonga);
-        formulario.append('precoPorKg',dados.precoPorKg);
+        formulario.append('precoPorKg', dados.precoPorKg);
         formulario.append('ativo', String(dados.ativo));
-        formulario.append('categoriaIds' JSON.stringify(dados.categoriaIds));
+        formulario.append('categoriaIds', JSON.stringify(dados.categoriaIds));
         const resposta= await api.post<Produto>('produtos', formulario);
         return resposta.data;
     },
