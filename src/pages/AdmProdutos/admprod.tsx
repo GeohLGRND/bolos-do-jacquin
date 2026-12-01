@@ -25,6 +25,9 @@ function AdmProdutos() {
     const [arquivo, setArquivo] = useState<File | null>(null);
     const [editandoId, setEditandoId] = useState<number | null>(null);
     const [excluindo, setExcluindo] = useState<Produto | null>(null);
+    const [setAlterandoAtivo, setAlternandoAtivo] = useState<Produto | null>(null);
+    const [atualizandoAtivo, setAtualizandoAtivo] = useState(false);
+    const [mensagemAtivo, setMensagemAtivo] = useState("");
     const [erro, setErro] = useState('')
     const [mensagem, setMensagem] = useState('')
     const [salvando, setSalvando] = useState(false)
@@ -39,6 +42,13 @@ function AdmProdutos() {
             .catch(() => setErro("Não foi possivel carregar os dados."))
     }, [])
 
+    function alterarCategoria(id: number) {
+        setFormulario(atual => ({
+            ...atual,
+            categoriaIds: atual.categoriaIds.includes(id)
+                ? atual.categoriaIds.filter(valor => valor !== id) : [...atual.categoriaIds, id]
+        }))
+    }
 
     function limparFormulario() {
         setFormulario(formularioVazio)
@@ -48,43 +58,43 @@ function AdmProdutos() {
         if (campoArquivo) campoArquivo.value
     }
 
-async function salvar(evento:FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
+    async function salvar(evento: FormEvent<HTMLFormElement>) {
+        evento.preventDefault();
         setErro('');
         setMensagem('');
 
-        if(formulario.categoriaIds.length === 0){
+        if (formulario.categoriaIds.length === 0) {
             setErro("selecione ao menos uma categoria.")
             return;
         }
         setSalvando(true);
 
-        try{
-            const dados={
+        try {
+            const dados = {
                 ...formulario, nome: formulario.nome.trim(),
-                descricaoCurta:formulario.descricaoCurta.trim(),
-                descricaoLonga:formulario.descricaoLonga.trim(),
+                descricaoCurta: formulario.descricaoCurta.trim(),
+                descricaoLonga: formulario.descricaoLonga.trim(),
                 imagem: formulario.imagem.trim()
             };
 
-            if (editandoId === null){
-                if(!arquivo){
+            if (editandoId === null) {
+                if (!arquivo) {
                     setErro("selecione uma imagem para cadastrar o produto");
                     return;
                 }
 
-                const novo = await ProdutoService.cadastrar(dados,arquivo);
+                const novo = await ProdutoService.cadastrar(dados, arquivo);
                 setProdutos(anteriores => [...anteriores, novo]);
                 setMensagem('Produto cadastrado');
             }
             limparFormulario();
 
-        }catch{
+        } catch {
             setErro("não foi possivel salvar o produto");
-        }finally{
+        } finally {
             setSalvando(false);
         }
-}
+    }
 
     async function excluir() {
         if (!excluindo) return;
@@ -98,6 +108,25 @@ async function salvar(evento:FormEvent<HTMLFormElement>) {
         } finally {
             setExcluindo(null);
         }
+    }
+
+    async function confirmarAlterandoAtivo() {
+        if (!setAlterandoAtivo || setAlterandoAtivo) return;
+        const { id, ...dados } = setAlterandoAtivo;
+        setAtualizandoAtivo(true);
+        erroAtivo("");
+        setMensagemAtivo("");
+        try {
+            const atualizado = await ProdutoService.atualizar(id, { ...dados, ativo: !dados.ativo })
+            setProdutos(anteriores => anteriores.map(item => item.id === id ? atualizado : item))
+            setMensagemAtivo(`Protudo ${atualizado.ativo ? 'ativado' : 'inativado'}.`)
+        } catch {
+            erroAtivo("não foi possivel alterr o status do produto.")
+        } finally {
+            setAtualizandoAtivo(false);
+            setAlternandoAtivo(null)
+        }
+
     }
 
     return (
@@ -119,15 +148,15 @@ async function salvar(evento:FormEvent<HTMLFormElement>) {
                                     <input
                                         placeholder="Ex: Opera Éternelle"
                                         type="text"
-                                       value={formulario.nome}
-                                       onChange={evento => setFormulario({...formulario, nome: evento.target.value})}
+                                        value={formulario.nome}
+                                        onChange={evento => setFormulario({ ...formulario, nome: evento.target.value })}
                                     />
                                 </div>
                                 <div className="linha_form lf_linha">
                                     <div className="input_cat lf_coluna">
                                         <label htmlFor="">categorias</label>
                                         {categorias.map(categoria => <label key={categoria.id}><input type='checkbox' checked={formulario.categoriaIds.includes(categoria.id)}
-                                        onChange={() => alterarCategoria(categoria.id)}></input> {categoria.nome}
+                                            onChange={() => alterarCategoria(categoria.id)}></input> {categoria.nome}
                                         </label>)}
                                     </div>
                                     <div className="input_img lf_coluna">
@@ -141,7 +170,7 @@ async function salvar(evento:FormEvent<HTMLFormElement>) {
                                                 />
                                             </svg>
                                         </label>
-                                        <input type="file" name="img" id="img" />
+                                        <input type="file" name="img" id="img" accept="image/png,image/jpeg,image/webp,image/gif" onChange={evento => (evento.target.files?.[0] ?? null)} />
                                     </div>
                                 </div>
                                 <div className="linha_form lf_coluna">
@@ -151,7 +180,9 @@ async function salvar(evento:FormEvent<HTMLFormElement>) {
                                         name=""
                                         id=""
                                         rows={2}
-                                        defaultValue={""}
+                                        value={formulario.descricaoCurta}
+                                        onChange={evento => setFormulario({ ...formulario, descricaoCurta: evento.target.value })}
+                                        required
                                     />
                                 </div>
                             </div>
@@ -159,28 +190,37 @@ async function salvar(evento:FormEvent<HTMLFormElement>) {
                                 <div className="linha_form lf_linha">
                                     <div className="input_valor lf_coluna">
                                         <label htmlFor="">valor por quilo</label>
-                                        <input type="text" name="" id="" />
+                                        <input type="text" id="produtoPreco" min="0" step="0.01" value={formulario.precoPorKg}
+                                            onChange={evento => setFormulario({ ...formulario, precoPorKg: Number(evento.target.value) })} />
                                     </div>
                                     <div className="input_ativo lf_coluna">
                                         <label htmlFor="">ativo</label>
-                                        <input type="checkbox" name="" id="" />
+                                        <input type="checkbox" id="produto-stivo" checked={formulario.ativo}
+                                            onChange={evento => setFormulario({
+                                                ...formulario, ativo: evento.target.checked
+                                            })} />
                                     </div>
                                 </div>
                                 <div className="linha_form lf_coluna">
-                                    <label htmlFor="">descrição longa</label>
+                                    <label htmlFor="produto-longa">descrição longa</label>
                                     <textarea
-                                        name=""
-                                        id=""
+                                        id="produto-longa"
                                         rows={7}
                                         placeholder="Ex: Um ícone da patisserie francesa, o Gâteau Opéra é uma celebração de texturas e sabores intensos. Composto por camadas finíssimas de biscuit joconde embebido em xarope de café, entrelaçadas com um sedoso creme de manteiga de café e ganache de chocolate belga 70%. Cada fatia é uma viagem sensorial à Belle Époque de Paris."
-                                        defaultValue={""}
+                                        value={formulario.descricaoLonga}
+                                        onChange={evento => setFormulario({
+                                            ...formulario, descricaoLonga: evento.target.value
+                                        })}
                                     />
                                 </div>
                             </div>
                         </div>
                         {erro && <p role='alert'>{erro}</p>}
                         {mensagem && <p role='status'> {mensagem}</p>}
-                        <input type="button" defaultValue="cadastrar" />
+                        <button
+                            type='submit'
+                            disabled={salvando}
+                        >{salvando ? "salvando" : "salvar alterações"}</button>
                     </form>
                 </div>
             </section>
@@ -200,6 +240,8 @@ async function salvar(evento:FormEvent<HTMLFormElement>) {
                                 <th>opções</th>
                             </tr>
                         </thead>
+                        {erroAtivo $$ <p role='alert'>{erroAtivo}</p>}
+                        {mensagemAtivo && <p role='status'>{mensagemAtivo}</p>}
                         <tbody>
 
                             {produtos.map(produto =>
@@ -219,7 +261,10 @@ async function salvar(evento:FormEvent<HTMLFormElement>) {
                                                 />
                                             </svg>
                                         </button>
-
+                                        <input type="checkbox"
+                                            checked={produto.ativo}
+                                            disabled={atualizandoAtivo}
+                                            onChange={() => setAlternandoAtivo(produto)} />
 
 
                                     </td>
@@ -232,15 +277,29 @@ async function salvar(evento:FormEvent<HTMLFormElement>) {
                 </div>
             </section>
             <Dialog
-            title='Excluir produto'
-            mostrar= {excluindo !== null}
-            mensagem={`tem certeza que quer excluir ${excluindo?.nome}?`}
-            textoConfirmar='Excluir'
-            textoCancelar='Cancelar'
-            aoConfirmar={excluir}
-            aoFechar={() => setExcluindo(null)}
+                title='Excluir produto'
+                mostrar={excluindo !== null}
+                mensagem={`tem certeza que quer excluir ${excluindo?.nome}?`}
+                textoConfirmar='Excluir'
+                textoCancelar='Cancelar'
+                aoConfirmar={excluir}
+                aoFechar={() => setExcluindo(null)}
+
+                
             />
+
+            <Dialog
+            title={`${alternandoAtivo?.ativo ? 'inativar' : 'ativar'} Produto`}
+            mostrar={alternandoAtivo !== null}
+            mensagem='confirme a alteração do status dos produto'
+            textoConfirmar={alternandoAtivo?.ativo? "inativar" : "ativar"}
+            textoCancelar='Cancelar'
+            aoConfirmar={confirmarAlterandoAtivo}
+            aoFechar={() => {
+                if(!atualizandoAtivo) setAlternandoAtivo(null)
+            }} />
         </main>
+
 
 
     )
@@ -252,3 +311,7 @@ export default AdmProdutos;
 function limparFormulario() {
     throw new Error('Function not implemented.');
 }
+function erroAtivo(arg0: string) {
+    throw new Error('Function not implemented.');
+}
+
